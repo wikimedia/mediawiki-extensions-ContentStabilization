@@ -65,95 +65,9 @@ $( () => {
 				}
 			}
 		} ),
-		provideExportData: function () {
-			const dfd = $.Deferred(),
-				store = new OOJSPlus.ui.data.store.RemoteRestStore( {
-					path: 'content_stabilization/list',
-					sorter: {
-						page_title: {
-							direction: 'ASC'
-						}
-					}
-				} );
-			store.loadAll().done( ( response ) => {
-				const $table = $( '<table>' );
-				let $row = $( '<tr>' ),
-					$cell = $( '<td>' );
-				$cell.append(
-					mw.message( 'contentstabilization-overview-header-page-id' ).text()
-				);
-				$row.append( $cell );
-
-				$cell = $( '<td>' );
-				$cell.append(
-					mw.message( 'contentstabilization-overview-header-title' ).plain()
-				);
-				$row.append( $cell );
-
-				$cell = $( '<td>' );
-				$cell.append(
-					mw.message( 'contentstabilization-overview-header-page-namespace' ).plain()
-				);
-				$row.append( $cell );
-
-				$cell = $( '<td>' );
-				$cell.append(
-					mw.message( 'contentstabilization-overview-header-status' ).plain()
-				);
-				$row.append( $cell );
-
-				$cell = $( '<td>' );
-				$cell.append(
-					mw.message( 'contentstabilization-overview-header-is-in-sync' ).plain()
-				);
-				$row.append( $cell );
-
-				$table.append( $row );
-
-				const namespaces = mw.config.get( 'wgFormattedNamespaces' );
-				for ( const id in response ) {
-					if ( !response.hasOwnProperty( id ) ) {
-						continue;
-					}
-					const record = response[ id ];
-					$row = $( '<tr>' );
-
-					$cell = $( '<td>' );
-					$cell.append( record.page_id );
-					$row.append( $cell );
-
-					$cell = $( '<td>' );
-					$cell.append( record.page_title );
-					$row.append( $cell );
-
-					$cell = $( '<td>' );
-					if ( record.page_namespace === 0 ) {
-						$cell.append( mw.message( 'blanknamespace' ).text() );
-					} else {
-						$cell.append( namespaces[ record.page_namespace ] );
-					}
-
-					$row.append( $cell );
-
-					$cell = $( '<td>' );
-					$cell.append( record.status );
-					$row.append( $cell );
-
-					$cell = $( '<td>' );
-					// Is in sync?
-					$cell.append( record.has_changed_inclusions ? 'false' : 'true' );
-					$row.append( $cell );
-
-					$table.append( $row );
-				}
-
-				dfd.resolve( '<table>' + $table.html() + '</table>' );
-			} ).fail( () => {
-				dfd.reject( 'Failed to load data' );
-			} );
-
-			return dfd.promise();
-		}
+		// Export all rows matching the current filters and sorting, with the visible columns
+		provideExportData: () => panel.getExportData(),
+		showExportCount: true
 	} );
 
 	$cnt.append( panel.$element );
