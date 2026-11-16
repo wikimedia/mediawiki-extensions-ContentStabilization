@@ -32,15 +32,29 @@ class BatchStabilize extends Maintenance {
 
 		/** @var \MediaWiki\Extension\ContentStabilization\ContentStabilizer $stabilizer */
 		$stabilizer = MediaWikiServices::getInstance()->getService( 'ContentStabilization.Stabilizer' );
+		/** @var \MediaWiki\Extension\ContentStabilization\StabilizationLookup $lookup */
+		$lookup = MediaWikiServices::getInstance()->getService( 'ContentStabilization.Lookup' );
 		$revisionLookup = MediaWikiServices::getInstance()->getRevisionLookup();
-		$success = $fail = 0;
+		$skipped = $success = $fail = 0;
 		foreach ( $pages as $page ) {
 			try {
 				$revision = $revisionLookup->getRevisionByPageId( $page->page_id );
 				if ( !$revision ) {
 					throw new Exception( "No revision found for page {$page->page_title}" );
 				}
-				$res = $stabilizer->addStablePoint( $revision, $user, $comment );
+				$existing = $lookup->getStablePointForRevision( $revision );
+				if ( $existing instanceof StablePoint ) {
+					if ( !$stabilizer->isEligibleForStabilization( $revision->getPage() ) ) {
+						throw new Exception( "Page {$page->page_title} is not eligible for stabilization" );
+					}
+					if ( empty( $stabilizer->getInclusionManager()->getSyncDifference( $existing ) ) ) {
+						$skipped++;
+						continue;
+					}
+					$res = $stabilizer->updateStablePoint( $existing, $user, $comment );
+				} else {
+					$res = $stabilizer->addStablePoint( $revision, $user, $comment );
+				}
 				if ( $res instanceof StablePoint ) {
 					$success++;
 				} else {
@@ -54,7 +68,12 @@ class BatchStabilize extends Maintenance {
 				$fail++;
 			}
 		}
-		$this->output( "Stabilized $success pages, failed to stabilize $fail pages\n" );
+		$msg = "Stabilized $success pages, failed to stabilize $fail pages";
+		$msg .= $skipped === 0 ? "\n" : ", skipped $skipped pages that are both approved and in sync\n";
+		$this->output( $msg );
+		if ( $fail > 0 && !$this->hasOption( 'verbose' ) ) {
+			$this->output( "Run with --verbose to see why pages failed.\n" );
+		}
 	}
 
 	/**
