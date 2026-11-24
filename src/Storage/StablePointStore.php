@@ -177,7 +177,7 @@ class StablePointStore {
 		}
 
 		$actor = $this->userFactory->newFromId( $row->sp_user );
-		$time = DateTime::createFromFormat( 'YmdHis', $row->sp_time );
+		$time = DateTime::createFromFormat( 'YmdHis', wfTimestamp( TS_MW, $row->sp_time ) );
 		$file = $this->maybeGetFile( $revision, $row );
 		if ( $file ) {
 			$this->operationalCache->set( $rowHash, new StableFilePoint(
