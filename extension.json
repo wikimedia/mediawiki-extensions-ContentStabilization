@@ -178,6 +178,9 @@
 					"class": "MediaWiki\\Extension\\ContentStabilization\\Integration\\Galaxy\\AddNamespaceSettings"
 				}
 			}
+		},
+		"PageCheckout": {
+			"LockdownRights": [ "contentstabilization-stabilize" ]
 		}
 	},
 	"ExtensionMessagesFiles": {
