@@ -143,6 +143,19 @@ class StablePointStore {
 	}
 
 	/**
+	 * @param string $timestamp
+	 * @return string
+	 */
+	public function timestamp( string $timestamp ): string {
+		$this->assertDB();
+		$timestamp = wfTimestamp( TS_MW, $timestamp );
+		if ( !$timestamp ) {
+			return '';
+		}
+		return $this->db->timestamp( $timestamp );
+	}
+
+	/**
 	 * @param array $conds
 	 * @param string $method
 	 * @return stdClass|null
@@ -363,7 +376,7 @@ class StablePointStore {
 			[
 				'sfp_revision' => $revisionRecord->getId(),
 				'sfp_page' => $revisionRecord->getPage()->getId(),
-				'sfp_file_timestamp' => $file->getTimestamp(),
+				'sfp_file_timestamp' => $this->timestamp( $file->getTimestamp() ),
 				'sfp_file_sha1' => $file->getSha1()
 			],
 			__METHOD__
@@ -387,7 +400,7 @@ class StablePointStore {
 		return $this->db->update(
 			'stable_file_points',
 			[
-				'sfp_file_timestamp' => $file->getTimestamp(),
+				'sfp_file_timestamp' => $this->timestamp( $file->getTimestamp() ),
 				'sfp_file_sha1' => $file->getSha1()
 			],
 			[

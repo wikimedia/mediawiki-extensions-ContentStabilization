@@ -343,18 +343,19 @@ class InclusionManager {
 	 */
 	private function storeImages( RevisionRecord $main, array $images ): array {
 		$data = [];
+
+		$dbw = $this->loadBalancer->getConnection( DB_PRIMARY );
 		foreach ( $images as $image ) {
 			$data[] = [
 				'sft_revision' => $main->getId(),
 				'sft_page' => $main->getPageId(),
 				'sft_file_revision' => $image['revision'],
 				'sft_file_name' => $image['name'],
-				'sft_file_timestamp' => $image['timestamp'],
+				'sft_file_timestamp' => $dbw->timestamp( $image['timestamp'] ),
 				'sft_file_sha1' => $image['sha1'],
 				'sft_file_source' => $image['source'] ?? 'local',
 			];
 		}
-		$dbw = $this->loadBalancer->getConnection( DB_PRIMARY );
 		// Avoid complex comparisons, just delete and re-insert
 		$dbw->delete( 'stable_file_transclusions', [ 'sft_revision' => $main->getId() ], __METHOD__ );
 		// Ignore errors, as final data returned will be what is actually inserted
@@ -433,7 +434,7 @@ class InclusionManager {
 			$images[] = [
 				'revision' => (int)$row->sft_file_revision,
 				'name' => $row->sft_file_name,
-				'timestamp' => $timestamp,
+				'timestamp' => wfTimestamp( TS_MW, $timestamp ),
 				'sha1' => $row->sft_file_sha1,
 				'source' => $row->sft_file_source ?? 'local',
 			];

@@ -175,7 +175,7 @@ class PageApproved implements IMechanism {
 		$res = $db->select(
 			'stable_points',
 			[ 'sp_page' ],
-			"sp_time < " . $db->addQuotes( $now->format( 'YmdHis' ) ),
+			$db->expr( 'sp_time', '<', $db->timestamp( $now->format( 'YmdHis' ) ) ),
 			__METHOD__,
 			[
 				'DISTINCT' => true
