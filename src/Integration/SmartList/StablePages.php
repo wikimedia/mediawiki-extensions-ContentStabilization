@@ -55,7 +55,7 @@ class StablePages extends GenericSmartlistMode {
 		$this->makeCategoriesFilterCondition( $conditions, 'page_id', $args );
 
 		if ( !empty( $args['period'] ) && $args['period'] !== '-' ) {
-			$conditions[] = "sp_time > '" . $minTimestamp . "'";
+			$conditions[] = $dbr->expr( 'sp_time', '>', $minTimestamp );
 		}
 
 		switch ( $args['sort'] ) {

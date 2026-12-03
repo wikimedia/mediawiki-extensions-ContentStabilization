@@ -471,7 +471,10 @@ class StabilizationLookup {
 	 * @throws Exception
 	 */
 	public function getStablePointForFile( File $file ): ?StablePoint {
-		$conditions = [ 'sp_page' => $file->getTitle()->getArticleID(), 'sfp_file_timestamp' => $file->getTimestamp() ];
+		$conditions = [
+			'sp_page' => $file->getTitle()->getArticleID(),
+			'sfp_file_timestamp' => $this->store->timestamp( $file->getTimestamp() )
+		];
 		return $this->store->getLatestMatchingPoint( $conditions, __METHOD__ );
 	}
 

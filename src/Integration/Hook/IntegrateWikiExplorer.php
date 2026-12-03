@@ -58,6 +58,7 @@ class IntegrateWikiExplorer {
 	 * @param array &$joinOptions
 	 */
 	public function onWikiExplorer__queryPagesWithFilter( $filters, &$tables, &$fields, &$conditions, &$joinOptions ) {
+		$db = $this->lb->getConnection( DB_REPLICA );
 		$tables[] = 'stable_points';
 		$joinOptions["stable_points"] = [
 			'LEFT OUTER JOIN', "page_id=sp_page",
@@ -76,18 +77,16 @@ class IntegrateWikiExplorer {
 		if ( array_key_exists( 'contentstabilization_date', $filters ) ) {
 			$date = DateTime::createFromFormat( 'm-d-Y', $filters['contentstabilization_date'][0]['value'] );
 			if ( $date ) {
+				$timestamp = $db->timestamp( $date->format( 'YmdHis' ) );
 				switch ( $filters['contentstabilization_date'][0]['operator'] ) {
 					case 'lt':
-						$conditions[] = "sp_time < " .
-							$this->lb->getConnection( DB_REPLICA )->addQuotes( $date->format( 'YmdHis' ) );
+						$conditions[] = $db->expr( 'sp_time', '<', $timestamp );
 						break;
 					case 'gt':
-						$conditions[] = "sp_time > " .
-							$this->lb->getConnection( DB_REPLICA )->addQuotes( $date->format( 'YmdHis' ) );
+						$conditions[] = $db->expr( 'sp_time', '>', $timestamp );
 						break;
 					case 'eq':
-						$conditions[] = "sp_time = " .
-							$this->lb->getConnection( DB_REPLICA )->addQuotes( $date->format( 'YmdHis' ) );
+						$conditions[] = $db->expr( 'sp_time', '=', $timestamp );
 						break;
 
 				}

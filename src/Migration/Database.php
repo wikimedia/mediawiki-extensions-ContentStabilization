@@ -92,7 +92,7 @@ class Database {
 					$inserts[] = [
 						'sp_page' => $row->fr_page_id,
 						'sp_revision' => $row->fr_rev_id,
-						'sp_time' => $row->fr_timestamp,
+						'sp_time' => $db->timestamp( $row->fr_timestamp ),
 						'sp_user' => $row->fr_user
 					];
 
@@ -100,7 +100,7 @@ class Database {
 						$fileInserts[] = [
 							'sfp_revision' => $row->fr_rev_id,
 							'sfp_page' => $row->fr_page_id,
-							'sfp_file_timestamp' => $row->fr_img_timestamp,
+							'sfp_file_timestamp' => $db->timestamp( $row->fr_img_timestamp ),
 							'sfp_file_sha1' => $row->fr_img_sha1
 						];
 
@@ -194,7 +194,7 @@ class Database {
 						// No data :(
 						'sft_file_revision' => -1,
 						'sft_file_name' => $row->fi_name,
-						'sft_file_timestamp' => $row->fi_img_timestamp,
+						'sft_file_timestamp' => $db->timestamp( $row->fi_img_timestamp ),
 						'sft_file_sha1' => $row->fi_img_sha1
 					];
 				}
