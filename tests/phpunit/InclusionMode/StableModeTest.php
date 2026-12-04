@@ -97,7 +97,7 @@ class StableModeTest extends TestCase {
 	/**
 	 * @return array[]
 	 */
-	public function provideData() {
+	public static function provideData() {
 		return [
 			'already_on_stable' => [
 				'page' => [
