@@ -423,6 +423,7 @@ class InclusionManagerTest extends TestCase {
 		$connMock = $this->getMockBuilder( DBConnRef::class )
 			->disableOriginalConstructor()
 			->getMock();
+		$connMock->method( 'timestamp' )->willReturnCallback( function ( $v ) { return $v; } );
 		$mock->method( 'getConnection' )->willReturn( $connMock );
 
 		return $mock;
