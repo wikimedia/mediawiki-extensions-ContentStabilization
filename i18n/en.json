@@ -153,7 +153,7 @@
 	"contentstabilization-preview-links-empty-preview-label": "No preview content available",
 	"contentstabilization-pref-wiki-rag-index-stable-label": "Use only approved content for the AI chatbot",
 	"contentstabilization-pref-wiki-rag-index-stable-help": "When enabled, the AI chatbot only uses content that has been approved as a source. Drafts are excluded.",
-	"contentstabilization-wiki-automation-trigger-page-stabilized": "When page is approved",
+	"contentstabilization-wiki-automation-trigger-page-stabilized": "Page is approved",
 	"contentstabilization-label-stabilize-ns-desc": "Use draft and approved page versions",
 	"contentstabilization-label-stabilize-ns-ns-settings": "Approvals",
 	"contentstabilization-pref-wiki-rag-index-stable": "Use only approved versions as source data for AI chatbot",
