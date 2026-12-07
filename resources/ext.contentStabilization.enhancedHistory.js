@@ -31,10 +31,13 @@
 			hidden: true
 		};
 		gridCfg.columns.removeApproval = {
-			type: 'remove-approval',
+			type: 'action',
 			title: mw.message( 'contentstabilization-versionhistory-grid-header-remove-approval-title' ).text(),
 			actionId: 'removeApproval',
-			icon: 'unFlag'
+			icon: 'unFlag',
+			shouldShow: function ( row ) {
+				return row.sp_approved;
+			}
 		};
 	} );
 
