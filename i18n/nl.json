@@ -156,7 +156,7 @@
 	"contentstabilization-preview-links-empty-preview-label": "Geen voorbeeldinhoud beschikbaar",
 	"contentstabilization-pref-wiki-rag-index-stable-label": "Gebruik alleen goedgekeurde inhoud voor de AI-chatbot.",
 	"contentstabilization-pref-wiki-rag-index-stable-help": "Wanneer deze functie is ingeschakeld, gebruikt de AI-chatbot alleen goedgekeurde inhoud als bron. Concepten worden uitgesloten.",
-	"contentstabilization-wiki-automation-trigger-page-stabilized": "Wanneer de pagina is goedgekeurd",
+	"contentstabilization-wiki-automation-trigger-page-stabilized": "Pagina wordt goedgekeurd",
 	"contentstabilization-label-stabilize-ns-desc": "Concept- en goedgekeurde versies van pagina’s gebruiken",
 	"contentstabilization-label-stabilize-ns-ns-settings": "Goedkeuringen",
 	"contentstabilization-pref-wiki-rag-index-stable": "Gebruik alleen goedgekeurde versies als brongegevens voor AI-chatbot",
