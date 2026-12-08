@@ -5,6 +5,7 @@
 			"GuoPC",
 			"Hehua",
 			"Huajing",
+			"Libamidi",
 			"Peterxy",
 			"Peterxy12",
 			"Villager-bloc-h"
@@ -158,7 +159,7 @@
 	"contentstabilization-pageinfoelement-pill-label-first-unstable": "初稿",
 	"contentstabilization-pageinfoelement-pill-action-approve": "批准",
 	"contentstabilization-pageinfoelement-pill-action-update": "批准资源更改",
-	"contentstabilization-wiki-automation-trigger-page-stabilized": "页面获批后",
+	"contentstabilization-wiki-automation-trigger-page-stabilized": "页面已核准",
 	"contentstabilization-label-stabilize-ns-desc": "使用草稿和已批准页面版本",
 	"contentstabilization-label-stabilize-ns-ns-settings": "批准",
 	"contentstabilization-pref-wiki-rag-index-stable": "仅使用已批准的版本作为人工智能聊天机器人的源数据。",
