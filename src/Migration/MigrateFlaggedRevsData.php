@@ -36,6 +36,8 @@ class MigrateFlaggedRevsData extends LoggedUpdateMaintenance {
 		$config = $this->config['database'] ?? [];
 		$databaseMigrator = new Database(
 			$this->services->getDBLoadBalancer(),
+			$this->services->getActorNormalization(),
+			$this->services->getUserIdentityLookup(),
 			$config['minQuality'] ?? 1
 		);
 		$dStatus = $databaseMigrator->migrate();

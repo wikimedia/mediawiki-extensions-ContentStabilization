@@ -75,11 +75,11 @@ class AddStabilizationDataToApiReports implements APIGetAllowedParamsHook, APIQu
 
 		$query = $db->newSelectQueryBuilder()
 			->select( [
-				'sp.sp_revision', 'sp.sp_page', 'sp.sp_time', 'sp.sp_user', 'sp.sp_comment', 'u.user_name',
+				'sp.sp_revision', 'sp.sp_page', 'sp.sp_time', 'sp.sp_actor', 'sp.sp_comment', 'a.actor_name',
 				'spf.sfp_file_timestamp', 'spf.sfp_file_sha1'
 			] )
 			->from( 'stable_points', 'sp' )
-			->join( 'user', 'u', 'sp.sp_user=u.user_id' )
+			->join( 'actor', 'a', 'sp.sp_actor=a.actor_id' )
 			->leftJoin( 'stable_file_points', 'spf', [
 				'spf.sfp_page=sp.sp_page',
 				'spf.sfp_revision=sp.sp_revision',
@@ -112,7 +112,7 @@ class AddStabilizationDataToApiReports implements APIGetAllowedParamsHook, APIQu
 
 			$data = [
 				'timestamp' => $row->sp_time,
-				'user' => $row->user_name,
+				'user' => $row->actor_name,
 				'comment' => $row->sp_comment
 			];
 			if ( $row->sfp_file_timestamp && $row->sfp_file_sha1 ) {

@@ -31,6 +31,15 @@
 				}
 			},
 			{
+				"name": "sp_actor",
+				"type": "bigint",
+				"options": {
+					"unsigned": true,
+					"notnull": true,
+					"default": 0
+				}
+			},
+			{
 				"name": "sp_comment",
 				"type": "text",
 				"options": {

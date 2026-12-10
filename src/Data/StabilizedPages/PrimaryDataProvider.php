@@ -58,19 +58,19 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 		$options['GROUP BY'] = [ 'page_id' ];
 
 		$res = $this->db->select(
-			[ 'page', 'stable_points', 'user' ],
+			[ 'page', 'stable_points', 'actor' ],
 			[
 				'page_id', 'page_title', 'page_namespace', 'page_latest',
 				'sp_page', 'MAX( sp_revision ) as last_stable',
 				'MAX( sp_time ) as last_stable_ts', 'COUNT( sp_revision ) as stable_count',
-				'user_name as last_approver'
+				'actor_name as last_approver'
 			],
 			$conds,
 			__METHOD__,
 			$options,
 			[
 				'stable_points' => [ 'LEFT OUTER JOIN', 'page_id=sp_page' ],
-				'user' => [ 'LEFT OUTER JOIN', 'sp_user=user_id' ]
+				'actor' => [ 'LEFT OUTER JOIN', 'sp_actor=actor_id' ]
 			]
 		);
 		foreach ( $res as $row ) {

@@ -23,7 +23,8 @@ return [
 			$services->getUserFactory(),
 			$services->getRevisionStore(),
 			$services->getRepoGroup(),
-			$services->getMainWANObjectCache()
+			$services->getMainWANObjectCache(),
+			$services->getActorNormalization()
 		);
 	},
 	// Internal use only
