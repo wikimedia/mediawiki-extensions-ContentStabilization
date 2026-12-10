@@ -3,6 +3,8 @@
 namespace MediaWiki\Extension\ContentStabilization\Migration;
 
 use MediaWiki\Status\Status;
+use MediaWiki\User\ActorNormalization;
+use MediaWiki\User\UserIdentityLookup;
 use Wikimedia\Rdbms\DBConnRef;
 use Wikimedia\Rdbms\ILoadBalancer;
 
@@ -14,13 +16,45 @@ class Database {
 	/** @var int */
 	private $minQuality;
 
+	/** @var ActorNormalization */
+	private $actorNormalization;
+
+	/** @var UserIdentityLookup */
+	private $userIdentityLookup;
+
+	/** @var int[] */
+	private $actorIds = [];
+
 	/**
 	 * @param ILoadBalancer $loadBalancer
+	 * @param ActorNormalization $actorNormalization
+	 * @param UserIdentityLookup $userIdentityLookup
 	 * @param int|null $minQuality
 	 */
-	public function __construct( ILoadBalancer $loadBalancer, ?int $minQuality = 1 ) {
+	public function __construct(
+		ILoadBalancer $loadBalancer, ActorNormalization $actorNormalization,
+		UserIdentityLookup $userIdentityLookup, ?int $minQuality = 1
+	) {
 		$this->loadBalancer = $loadBalancer;
+		$this->actorNormalization = $actorNormalization;
+		$this->userIdentityLookup = $userIdentityLookup;
 		$this->minQuality = $minQuality;
+	}
+
+	/**
+	 * @param int $userId
+	 * @param DBConnRef $db
+	 * @return int 0 if user is anonymous or does not exist
+	 */
+	private function getActorIdForUserId( int $userId, $db ): int {
+		if ( $userId <= 0 ) {
+			return 0;
+		}
+		if ( !isset( $this->actorIds[$userId] ) ) {
+			$user = $this->userIdentityLookup->getUserIdentityByUserId( $userId );
+			$this->actorIds[$userId] = $user ? $this->actorNormalization->acquireActorId( $user, $db ) : 0;
+		}
+		return $this->actorIds[$userId];
 	}
 
 	/**
@@ -93,7 +127,8 @@ class Database {
 						'sp_page' => $row->fr_page_id,
 						'sp_revision' => $row->fr_rev_id,
 						'sp_time' => $db->timestamp( $row->fr_timestamp ),
-						'sp_user' => $row->fr_user
+						'sp_user' => $row->fr_user,
+						'sp_actor' => $this->getActorIdForUserId( (int)$row->fr_user, $db ),
 					];
 
 					if ( $row->fr_img_timestamp && $row->fr_img_sha1 ) {

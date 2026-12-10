@@ -8,6 +8,7 @@ use MediaWiki\FileRepo\RepoGroup;
 use MediaWiki\Page\PageIdentity;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Revision\RevisionStore;
+use MediaWiki\User\ActorNormalization;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
 use PHPUnit\Framework\TestCase;
@@ -32,19 +33,28 @@ class StablePointStoreTest extends TestCase {
 					'sp_revision' => '1',
 					'sp_time' => '20190101000000',
 					'sp_user' => '1',
+					'sp_actor' => '11',
+					'actor_user' => '1',
+					'actor_name' => 'User1',
 					'sp_comment' => 'Comment'
 				],
 				(object)[
 					'sp_revision' => '2',
 					'sp_time' => '20190101000000',
 					'sp_user' => '2',
+					'sp_actor' => '12',
+					'actor_user' => '2',
+					'actor_name' => 'User2',
 					'sp_comment' => 'Comment'
 				],
 			] )
 		);
 		$lb->getConnection( DB_REPLICA )->expects( $this->once() )->method( 'select' )->with(
-			[ 'stable_points', 'stable_file_points' ],
-			[ 'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_comment', 'sfp_file_timestamp', 'sfp_file_sha1' ],
+			[ 'stable_points', 'stable_file_points', 'actor' ],
+			[
+				'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_actor', 'sp_comment',
+				'sfp_file_timestamp', 'sfp_file_sha1', 'actor_user', 'actor_name'
+			],
 			[ 'sp_page' => 1 ],
 			StablePointStore::class . '::query',
 			[ 'ORDER BY' => 'sp_revision DESC' ]
@@ -56,7 +66,8 @@ class StablePointStoreTest extends TestCase {
 			$userFactory,
 			$this->mockRevisionStore(),
 			$this->createMock( RepoGroup::class ),
-			$this->mockWANObjectCache()
+			$this->mockWANObjectCache(),
+			$this->mockActorNormalization()
 		);
 		$points = $store->query( [ 'sp_page' => 1 ] );
 
@@ -81,13 +92,19 @@ class StablePointStoreTest extends TestCase {
 					'sp_revision' => '1',
 					'sp_time' => '20190101000000',
 					'sp_user' => '1',
+					'sp_actor' => '11',
+					'actor_user' => '1',
+					'actor_name' => 'User1',
 					'sp_comment' => 'Comment'
 				]
 			] )
 		);
 		$lb->getConnection( DB_REPLICA )->expects( $this->once() )->method( 'select' )->with(
-			[ 'stable_points', 'stable_file_points' ],
-			[ 'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_comment', 'sfp_file_timestamp', 'sfp_file_sha1' ],
+			[ 'stable_points', 'stable_file_points', 'actor' ],
+			[
+				'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_actor', 'sp_comment',
+				'sfp_file_timestamp', 'sfp_file_sha1', 'actor_user', 'actor_name'
+			],
 			[ 'sp_page' => 1 ],
 			StablePointStore::class . '::getLatestMatchingPoint',
 			[ 'ORDER BY' => 'sp_revision DESC' ]
@@ -99,7 +116,8 @@ class StablePointStoreTest extends TestCase {
 			$userFactory,
 			$this->mockRevisionStore(),
 			$this->createMock( RepoGroup::class ),
-			$this->mockWANObjectCache()
+			$this->mockWANObjectCache(),
+			$this->mockActorNormalization()
 		);
 		$point = $store->getLatestMatchingPoint( [ 'sp_page' => 1 ] );
 
@@ -124,6 +142,7 @@ class StablePointStoreTest extends TestCase {
 				'sp_revision' => 1,
 				'sp_time' => '20190101000000',
 				'sp_user' => 2,
+				'sp_actor' => 12,
 				'sp_comment' => 'Comment'
 			],
 			StablePointStore::class . '::insertStablePoint'
@@ -151,7 +170,8 @@ class StablePointStoreTest extends TestCase {
 			$this->mockUserFactory(),
 			$this->mockRevisionStore(),
 			$this->createMock( RepoGroup::class ),
-			$this->mockWANObjectCache()
+			$this->mockWANObjectCache(),
+			$this->mockActorNormalization()
 		);
 		$store->insertStablePoint( $revision, $user, 'Comment' );
 	}
@@ -208,7 +228,8 @@ class StablePointStoreTest extends TestCase {
 			$this->mockUserFactory(),
 			$this->mockRevisionStore(),
 			$this->createMock( RepoGroup::class ),
-			$this->mockWANObjectCache()
+			$this->mockWANObjectCache(),
+			$this->mockActorNormalization()
 		);
 		$store->removeStablePoint( $stablePoint );
 	}
@@ -226,6 +247,7 @@ class StablePointStoreTest extends TestCase {
 			[
 				'sp_revision' => 2,
 				'sp_user' => 3,
+				'sp_actor' => 13,
 				'sp_time' => '20190101000000',
 				'sp_comment' => 'CommentFoo',
 			],
@@ -269,7 +291,8 @@ class StablePointStoreTest extends TestCase {
 			$this->mockUserFactory(),
 			$this->mockRevisionStore(),
 			$this->createMock( RepoGroup::class ),
-			$this->mockWANObjectCache()
+			$this->mockWANObjectCache(),
+			$this->mockActorNormalization()
 		);
 		$store->updateStablePoint( $stablePoint, $newRevision, $user, 'CommentFoo' );
 	}
@@ -281,7 +304,7 @@ class StablePointStoreTest extends TestCase {
 		$userFactory = $this->getMockBuilder( UserFactory::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$userFactory->method( 'newFromId' )->willReturnCallback( function ( $id ) {
+		$makeUser = function ( $id ) {
 			$user = $this->getMockBuilder( User::class )
 				->disableOriginalConstructor()
 				->getMock();
@@ -289,8 +312,25 @@ class StablePointStoreTest extends TestCase {
 			$user->method( 'isRegistered' )->willReturn( true );
 			$user->method( 'getUser' )->willReturn( $user );
 			return $user;
-		} );
+		};
+		$userFactory->method( 'newFromId' )->willReturnCallback( $makeUser );
+		$userFactory->method( 'newFromAnyId' )->willReturnCallback(
+			static function ( $userId ) use ( $makeUser ) {
+				return $makeUser( $userId );
+			}
+		);
 		return $userFactory;
+	}
+
+	/**
+	 * @return ActorNormalization&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private function mockActorNormalization() {
+		$actorNormalization = $this->createMock( ActorNormalization::class );
+		$actorNormalization->method( 'acquireActorId' )->willReturnCallback( static function ( $user ) {
+			return $user->getId() + 10;
+		} );
+		return $actorNormalization;
 	}
 
 	/**

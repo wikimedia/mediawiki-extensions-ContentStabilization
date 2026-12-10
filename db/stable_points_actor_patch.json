@@ -1,0 +1,118 @@
+{
+	"comment": "Add sp_actor column to stable_points",
+	"before": {
+		"name": "stable_points",
+		"columns": [
+			{
+				"name": "sp_revision",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_page",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_time",
+				"type": "mwtimestamp",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_user",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_comment",
+				"type": "text",
+				"options": {
+					"notnull": false
+				}
+			}
+		],
+		"indexes": [
+			{
+				"name": "sp_page_revision_index",
+				"columns": [
+					"sp_page",
+					"sp_revision"
+				],
+				"unique": false
+			}
+		],
+		"pk": [
+			"sp_revision"
+		]
+	},
+	"after": {
+		"name": "stable_points",
+		"columns": [
+			{
+				"name": "sp_revision",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_page",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_time",
+				"type": "mwtimestamp",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_user",
+				"type": "integer",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "sp_actor",
+				"type": "bigint",
+				"options": {
+					"unsigned": true,
+					"notnull": true,
+					"default": 0
+				}
+			},
+			{
+				"name": "sp_comment",
+				"type": "text",
+				"options": {
+					"notnull": false
+				}
+			}
+		],
+		"indexes": [
+			{
+				"name": "sp_page_revision_index",
+				"columns": [
+					"sp_page",
+					"sp_revision"
+				],
+				"unique": false
+			}
+		],
+		"pk": [
+			"sp_revision"
+		]
+	}
+}

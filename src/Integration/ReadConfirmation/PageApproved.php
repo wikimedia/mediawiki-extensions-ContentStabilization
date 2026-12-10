@@ -18,6 +18,7 @@ use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
+use MediaWiki\User\ActorNormalization;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
 use MWStake\MediaWiki\Component\Events\Notifier;
@@ -76,7 +77,8 @@ class PageApproved implements IMechanism {
 			$services->getTitleFactory(),
 			$services->getService( 'ContentStabilization.Lookup' ),
 			$services->getService( 'MWStake.Notifier' ),
-			$services->getUserFactory()
+			$services->getUserFactory(),
+			$services->getActorNormalization()
 		);
 	}
 
@@ -91,6 +93,8 @@ class PageApproved implements IMechanism {
 	 * @param TitleFactory $titleFactory
 	 * @param StabilizationLookup $stabilizationLookup
 	 * @param Notifier $notifier
+	 * @param UserFactory $userFactory
+	 * @param ActorNormalization $actorNormalization
 	 */
 	protected function __construct(
 		ILoadBalancer $dbLoadBalancer,
@@ -101,7 +105,8 @@ class PageApproved implements IMechanism {
 		TitleFactory $titleFactory,
 		StabilizationLookup $stabilizationLookup,
 		Notifier $notifier,
-		private readonly UserFactory $userFactory
+		private readonly UserFactory $userFactory,
+		private readonly ActorNormalization $actorNormalization
 	) {
 		$this->dbLoadBalancer = $dbLoadBalancer;
 		$this->config = $config;
@@ -303,16 +308,18 @@ class PageApproved implements IMechanism {
 			]
 		);
 
+		$dbw = $this->dbLoadBalancer->getConnection( DB_PRIMARY );
 		$row = [
 			'rc_rev_id' => $this->revisionId,
 			'rc_user_id' => $user->getId(),
+			'rc_actor' => $this->actorNormalization->acquireActorId( $user, $dbw ),
 			'rc_timestamp' => wfTimestampNow()
 		];
 
-		$this->dbLoadBalancer->getConnection( DB_PRIMARY )->upsert(
+		$dbw->upsert(
 			'bs_readconfirmation',
 			$row,
-			[ [ 'rc_rev_id', 'rc_user_id' ] ],
+			[ [ 'rc_rev_id', 'rc_actor' ] ],
 			$row,
 			__METHOD__
 		);
@@ -441,31 +448,35 @@ class PageApproved implements IMechanism {
 		$res = $this->dbLoadBalancer->getConnection( DB_REPLICA )->select(
 			[
 				'revision',
-				'bs_readconfirmation'
+				'bs_readconfirmation',
+				'actor'
 			],
 			[
 				'latest_rev' => 'MAX(rc_rev_id)',
 				'rev_page',
-				'rc_user_id'
+				'actor_user'
 			],
-			[ 'rc_user_id' => $userIds ],
+			[ 'actor_user' => $userIds ],
 			__METHOD__,
 			[
 				'GROUP BY' => [
 					'rev_page',
-					'rc_user_id'
+					'actor_user'
 				]
 			],
 			[
 				'bs_readconfirmation' => [
 					'INNER JOIN', 'rc_rev_id = rev_id'
+				],
+				'actor' => [
+					'INNER JOIN', 'actor_id = rc_actor'
 				]
 			]
 		);
 
 		$latestRevs = [];
 		foreach ( $res as $row ) {
-			$latestRevs[ (int)$row->rc_user_id ][ (int)$row->rev_page ] = (int)$row->latest_rev;
+			$latestRevs[ (int)$row->actor_user ][ (int)$row->rev_page ] = (int)$row->latest_rev;
 		}
 		return $latestRevs;
 	}
@@ -552,19 +563,21 @@ class PageApproved implements IMechanism {
 	 */
 	private function usersAlreadyReadRevision( int $revisionId, array $userIds ) {
 		$res = $this->dbLoadBalancer->getConnection( DB_REPLICA )->select(
-			'bs_readconfirmation',
-			'*',
+			[ 'bs_readconfirmation', 'actor' ],
+			[ 'actor_user' ],
 			[
-				'rc_user_id' => $userIds,
+				'actor_user' => $userIds,
 				'rc_rev_id' => $revisionId
 			],
-			__METHOD__
+			__METHOD__,
+			[],
+			[ 'actor' => [ 'INNER JOIN', 'actor_id = rc_actor' ] ]
 		);
 
 		if ( $res->numRows() > 0 ) {
 			$userIds = [];
 			foreach ( $res as $row ) {
-				$userIds[] = $row->rc_user_id;
+				$userIds[] = $row->actor_user;
 			}
 			return $userIds;
 		}
@@ -583,10 +596,12 @@ class PageApproved implements IMechanism {
 		$res = $this->dbLoadBalancer
 			->getConnection( DB_REPLICA )
 			->select(
-				'bs_readconfirmation',
-				'*',
-				[ 'rc_user_id' => $userIds ],
-				__METHOD__
+				[ 'bs_readconfirmation', 'actor' ],
+				[ 'rc_rev_id', 'rc_timestamp', 'actor_user' ],
+				[ 'actor_user' => $userIds ],
+				__METHOD__,
+				[],
+				[ 'actor' => [ 'INNER JOIN', 'actor_id = rc_actor' ] ]
 			);
 
 		$readRevisions = [];
@@ -595,7 +610,7 @@ class PageApproved implements IMechanism {
 			if ( !isset( $readRevisions[ $revId ] ) ) {
 				$readRevisions[ $revId ] = [];
 			}
-			$readRevisions[ $revId ][(int)$row->rc_user_id] = $row->rc_timestamp;
+			$readRevisions[ $revId ][(int)$row->actor_user] = $row->rc_timestamp;
 		}
 
 		return $readRevisions;

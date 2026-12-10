@@ -54,6 +54,12 @@ class RunDatabaseUpdates implements LoadExtensionSchemaUpdatesHook {
 			"$dir/db/$dbType/stable_file_transclusions_source_patch.sql"
 		);
 
+		$updater->addExtensionField(
+			'stable_points',
+			'sp_actor',
+			"$dir/db/$dbType/stable_points_actor_patch.sql"
+		);
+
 		$updater->dropExtensionIndex(
 			'stable_transclusions',
 			'st_revision_transclusion_revision',
@@ -66,6 +72,9 @@ class RunDatabaseUpdates implements LoadExtensionSchemaUpdatesHook {
 		);
 		$updater->addPostDatabaseUpdateMaintenance(
 			'MediaWiki\Extension\ContentStabilization\Migration\MigrateNamespaceSettings'
+		);
+		$updater->addPostDatabaseUpdateMaintenance(
+			'MediaWiki\Extension\ContentStabilization\Migration\PopulateStablePointsActor'
 		);
 	}
 }

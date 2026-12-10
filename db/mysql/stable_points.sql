@@ -7,6 +7,7 @@ CREATE TABLE /*_*/stable_points (
   sp_page INT NOT NULL,
   sp_time BINARY(14) NOT NULL,
   sp_user INT NOT NULL,
+  sp_actor BIGINT UNSIGNED DEFAULT 0 NOT NULL,
   sp_comment LONGTEXT DEFAULT NULL,
   INDEX sp_page_revision_index (sp_page, sp_revision),
   PRIMARY KEY(sp_revision)

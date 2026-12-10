@@ -12,7 +12,10 @@ use MediaWiki\Page\PageIdentity;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Revision\RevisionStore;
+use MediaWiki\User\ActorNormalization;
+use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
+use MediaWiki\User\UserIdentity;
 use stdClass;
 use Wikimedia\ObjectCache\HashBagOStuff;
 use Wikimedia\ObjectCache\WANObjectCache;
@@ -40,6 +43,9 @@ class StablePointStore {
 	/** @var WANObjectCache */
 	private $mainCache;
 
+	/** @var ActorNormalization */
+	private $actorNormalization;
+
 	/** @var \Wikimedia\Rdbms\Database|null */
 	private $db = null;
 
@@ -49,10 +55,12 @@ class StablePointStore {
 	 * @param RevisionStore $revisionStore
 	 * @param RepoGroup $repoGroup
 	 * @param WANObjectCache $mainCache
+	 * @param ActorNormalization $actorNormalization
 	 */
 	public function __construct(
 		ILoadBalancer $loadBalancer, UserFactory $userFactory,
-		RevisionStore $revisionStore, RepoGroup $repoGroup, WANObjectCache $mainCache
+		RevisionStore $revisionStore, RepoGroup $repoGroup, WANObjectCache $mainCache,
+		ActorNormalization $actorNormalization
 	) {
 		$this->loadBalancer = $loadBalancer;
 		$this->userFactory = $userFactory;
@@ -60,6 +68,7 @@ class StablePointStore {
 		$this->repoGroup = $repoGroup;
 		$this->operationalCache = new HashBagOStuff();
 		$this->mainCache = $mainCache;
+		$this->actorNormalization = $actorNormalization;
 	}
 
 	/**
@@ -189,7 +198,7 @@ class StablePointStore {
 			return null;
 		}
 
-		$actor = $this->userFactory->newFromId( $row->sp_user );
+		$actor = $this->approverFromRow( $row );
 		$time = DateTime::createFromFormat( 'YmdHis', wfTimestamp( TS_MW, $row->sp_time ) );
 		$file = $this->maybeGetFile( $revision, $row );
 		if ( $file ) {
@@ -203,6 +212,35 @@ class StablePointStore {
 
 		$this->operationalCache->set( $rowHash, $stablePoint );
 		return $stablePoint;
+	}
+
+	/**
+	 * @param stdClass $row
+	 *
+	 * @return User
+	 */
+	private function approverFromRow( stdClass $row ): User {
+		if ( isset( $row->actor_name ) ) {
+			return $this->userFactory->newFromAnyId(
+				$row->actor_user !== null ? (int)$row->actor_user : null,
+				$row->actor_name,
+				(int)$row->sp_actor
+			);
+		}
+		// Rows not (yet) backfilled, or cached before sp_actor was introduced
+		return $this->userFactory->newFromId( (int)( $row->sp_user ?? 0 ) );
+	}
+
+	/**
+	 * @param UserIdentity $user
+	 *
+	 * @return int
+	 */
+	private function getActorIdForWrite( UserIdentity $user ): int {
+		if ( !$user->isRegistered() ) {
+			return 0;
+		}
+		return $this->actorNormalization->acquireActorId( $user, $this->db );
 	}
 
 	/**
@@ -221,6 +259,7 @@ class StablePointStore {
 				'sp_revision' => $revisionRecord->getId(),
 				'sp_time' => $this->db->timestamp(),
 				'sp_user' => $approver->getUser()->getId(),
+				'sp_actor' => $this->getActorIdForWrite( $approver->getUser() ),
 				'sp_comment' => $comment,
 			],
 			__METHOD__
@@ -275,6 +314,7 @@ class StablePointStore {
 			[
 				'sp_revision' => $revisionRecord->getId(),
 				'sp_user' => $approver->getUser()->getId(),
+				'sp_actor' => $this->getActorIdForWrite( $approver->getUser() ),
 				'sp_time' => $this->db->timestamp(),
 				'sp_comment' => $comment,
 			],
@@ -345,12 +385,18 @@ class StablePointStore {
 		}
 		$this->assertDB();
 		$res = $this->db->select(
-			[ 'stable_points', 'stable_file_points' ],
-			[ 'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_comment', 'sfp_file_timestamp', 'sfp_file_sha1' ],
+			[ 'stable_points', 'stable_file_points', 'actor' ],
+			[
+				'sp_page', 'sp_revision', 'sp_time', 'sp_user', 'sp_actor', 'sp_comment',
+				'sfp_file_timestamp', 'sfp_file_sha1', 'actor_user', 'actor_name'
+			],
 			$conds,
 			$method,
 			[ 'ORDER BY' => 'sp_revision DESC' ],
-			[ 'stable_file_points' => [ 'LEFT JOIN', 'sfp_revision = sp_revision' ] ],
+			[
+				'stable_file_points' => [ 'LEFT JOIN', 'sfp_revision = sp_revision' ],
+				'actor' => [ 'LEFT JOIN', 'actor_id = sp_actor' ],
+			],
 		);
 
 		$this->operationalCache->set( $cacheKey, $res );
