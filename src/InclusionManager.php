@@ -7,7 +7,6 @@ use MediaWiki\Config\GlobalVarConfig;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Linker\LinkTarget;
 use MediaWiki\Page\PageIdentity;
-use MediaWiki\Page\PageRecord;
 use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\Parser\ParserFactory;
 use MediaWiki\Parser\ParserOutput;
@@ -19,6 +18,7 @@ use RepoGroup;
 use WANObjectCache;
 use Wikimedia\ObjectCache\HashBagOStuff;
 use Wikimedia\Rdbms\ILoadBalancer;
+use WikiPage;
 
 class InclusionManager {
 
@@ -219,7 +219,7 @@ class InclusionManager {
 		return $this->inclusionMode;
 	}
 
-	private function getParserOutput( PageRecord $page ): ParserOutput {
+	private function getParserOutput( WikiPage $page ): ParserOutput {
 		$parserOptions = $page->makeParserOptions( 'canonical' );
 
 		$parser = $this->parserFactory->create();
@@ -250,7 +250,7 @@ class InclusionManager {
 
 		$cache = $this->wanObjectCache->getWithSetCallback(
 			$this->wanObjectCache->makeKey(
-				'contentstabilization', 'getcurrentinclusions', $linkTarget->getText()
+				'contentstabilization', 'getcurrentinclusions', $linkTarget->getNamespace(), $linkTarget->getText()
 			),
 			$this->wanObjectCache::TTL_HOUR,
 			function () use ( $page, $linkTarget ) {
