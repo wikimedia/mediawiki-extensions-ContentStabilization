@@ -8,7 +8,6 @@ use MediaWiki\FileRepo\RepoGroup;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Linker\LinkTarget;
 use MediaWiki\Page\PageIdentity;
-use MediaWiki\Page\PageRecord;
 use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\Parser\ParserFactory;
 use MediaWiki\Parser\ParserOutput;
@@ -19,6 +18,7 @@ use MediaWiki\WikiMap\WikiMap;
 use Wikimedia\ObjectCache\HashBagOStuff;
 use Wikimedia\ObjectCache\WANObjectCache;
 use Wikimedia\Rdbms\ILoadBalancer;
+use WikiPage;
 
 class InclusionManager {
 
@@ -219,7 +219,7 @@ class InclusionManager {
 		return $this->inclusionMode;
 	}
 
-	private function getParserOutput( PageRecord $page ): ParserOutput {
+	private function getParserOutput( WikiPage $page ): ParserOutput {
 		$parserOptions = $page->makeParserOptions( 'canonical' );
 
 		$parser = $this->parserFactory->create();
