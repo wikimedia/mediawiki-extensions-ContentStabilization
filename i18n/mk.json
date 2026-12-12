@@ -152,10 +152,11 @@
 	"contentstabilization-preview-links-empty-preview-label": "Нема достапна содржина за преглед",
 	"contentstabilization-pref-wiki-rag-index-stable-label": "Користи само одобрена содржина за разговорниот бот со ВИ",
 	"contentstabilization-pref-wiki-rag-index-stable-help": "Кога е овозможено, разговорниот бот со ВИ користи само содржина одобрена како извор. Нацртите се изземени.",
-	"contentstabilization-wiki-automation-trigger-page-stabilized": "Кога ќе се одобри страницата",
+	"contentstabilization-wiki-automation-trigger-page-stabilized": "Страницата е одобрена",
 	"contentstabilization-label-stabilize-ns-desc": "Користи нацрти и одобрени верзии на страници",
 	"contentstabilization-label-stabilize-ns-ns-settings": "Одобренија",
 	"contentstabilization-pref-wiki-rag-index-stable": "Користете само одобрени верзии како изорни податоци за ВИ-виртуелен соговорник",
 	"contentstabilization-info-last-approved-date": "Страницата е одобрена во $1 на $2",
-	"contentstabilization-neowiki-property-has-draft": "Има нацрт-верзија"
+	"contentstabilization-neowiki-property-has-draft": "Има нацрт-верзија",
+	"contentstabilization-neowiki-delete-confirm-title": "Да ја избришам темата?"
 }
