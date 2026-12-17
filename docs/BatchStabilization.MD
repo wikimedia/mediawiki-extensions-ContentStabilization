@@ -7,22 +7,28 @@ In case of the need to stabilize a large number of pages, it is possible to use 
 
 ### Specifying pages
 
-Manually list pages:
+Pass a file with one page title per line:
 
-	php batchStabilize.php --pages="Page1|Page2|Page3"
+	php batchStabilize.php pages.txt
 
-Specify a namespace:
+Or pipe the titles via stdin:
+
+	printf 'Page1\nPage2\n' | php batchStabilize.php
+
+Or specify a namespace:
 
 	php batchStabilize.php --namespace={namespaceIndex or name}
 
+A pages file and `--namespace` cannot be combined. If no input is given, the usage is printed.
+
 ### Specifying user
 
-Specify user to act as the "approver".
-Make sure the user has the `contentstabilization-stabilize` right (usually a `sysop`)
+Specify user to generate the stabilization view and to act as the "approver".
+Make sure the user has the `contentstabilization-stabilize` right (usually a `sysop` has that)
 
 	php batchStabilize.php --user={username}
 
-If no user is specified, generic `StabilizationBot` will be used
+If no user is specified, generic `Maintenance script` user will be used
 
 ### Specifying comment
 
