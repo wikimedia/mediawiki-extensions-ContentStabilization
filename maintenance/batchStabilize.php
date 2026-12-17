@@ -1,9 +1,9 @@
 <?php
 
+use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\ContentStabilization\StabilizationBot;
 use MediaWiki\Extension\ContentStabilization\StablePoint;
 use MediaWiki\Maintenance\Maintenance;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Permissions\Authority;
 
 require_once __DIR__ . '/../../../maintenance/Maintenance.php';
@@ -12,7 +12,8 @@ class BatchStabilize extends Maintenance {
 	public function __construct() {
 		parent::__construct();
 
-		$this->addArg( 'pages', 'File with pages to stabilize, newline separate', false );
+		$this->addArg( 'pages', 'File with pages to stabilize, newline separated. Reads stdin if omitted '
+			. 'and --namespace is not given', false );
 		$this->addOption( 'namespace', 'Namespace to stabilize', false, true );
 		$this->addOption( 'user', 'Stabilization actor', false, true );
 		$this->addOption( 'comment', 'Stabilization comment', false, true );
@@ -29,12 +30,15 @@ class BatchStabilize extends Maintenance {
 
 		$user = $this->getUser();
 		$comment = $this->getComment();
+		RequestContext::getMain()->setUser(
+			$this->getServiceContainer()->getUserFactory()->newFromUserIdentity( $user->getUser() )
+		);
 
 		/** @var \MediaWiki\Extension\ContentStabilization\ContentStabilizer $stabilizer */
-		$stabilizer = MediaWikiServices::getInstance()->getService( 'ContentStabilization.Stabilizer' );
+		$stabilizer = $this->getServiceContainer()->getService( 'ContentStabilization.Stabilizer' );
 		/** @var \MediaWiki\Extension\ContentStabilization\StabilizationLookup $lookup */
-		$lookup = MediaWikiServices::getInstance()->getService( 'ContentStabilization.Lookup' );
-		$revisionLookup = MediaWikiServices::getInstance()->getRevisionLookup();
+		$lookup = $this->getServiceContainer()->getService( 'ContentStabilization.Lookup' );
+		$revisionLookup = $this->getServiceContainer()->getRevisionLookup();
 		$skipped = $success = $fail = 0;
 		foreach ( $pages as $page ) {
 			try {
@@ -91,9 +95,9 @@ class BatchStabilize extends Maintenance {
 		if ( $this->hasOption( 'user' ) ) {
 			$username = $this->getOption( 'user' );
 			if ( $username ) {
-				$user = MediaWikiServices::getInstance()->getUserFactory()->newFromName( $username );
+				$user = $this->getServiceContainer()->getUserFactory()->newFromName( $username );
 			}
-			if ( !$user ) {
+			if ( !$user || !$user->isRegistered() ) {
 				$this->fatalError( "Specified user is invalid" );
 			}
 		} else {
@@ -108,17 +112,16 @@ class BatchStabilize extends Maintenance {
 	}
 
 	/**
-	 * @return array|ResultWrapper
+	 * @return \Wikimedia\Rdbms\IResultWrapper|array
 	 */
 	private function selectPages() {
-		$pages = $this->readInPagesFromArg();
-		if ( is_array( $pages ) ) {
-			return $pages;
+		if ( $this->hasArg( 0 ) && $this->hasOption( 'namespace' ) ) {
+			$this->fatalError( "Specify either a pages file or --namespace, not both" );
 		}
 		if ( $this->hasOption( 'namespace' ) ) {
 			$namespace = $this->getOption( 'namespace' );
 			if ( !is_numeric( $namespace ) ) {
-				$namespace = MediaWikiServices::getInstance()->getNamespaceInfo()->getCanonicalIndex( $namespace );
+				$namespace = $this->getServiceContainer()->getNamespaceInfo()->getCanonicalIndex( $namespace );
 			}
 			if ( $namespace === false ) {
 				$this->fatalError( "Invalid namespace" );
@@ -131,32 +134,33 @@ class BatchStabilize extends Maintenance {
 					__METHOD__
 				);
 		}
-		return [];
+		if ( !$this->hasArg( 0 ) && stream_isatty( STDIN ) ) {
+			// Nothing piped in, do not wait for interactive input
+			$this->maybeHelp( true );
+		}
+		return $this->readInPagesFromArg();
 	}
 
 	/**
-	 * @return array|null
+	 * @return array
 	 */
 	private function readInPagesFromArg() {
-		$oldCwd = getcwd();
-		chdir( $oldCwd );
-
-		$file = null;
 		if ( $this->hasArg( 0 ) ) {
 			$file = fopen( $this->getArg( 0 ), 'r' );
+			if ( !$file ) {
+				$this->fatalError( "Unable to read file {$this->getArg( 0 )}" );
+			}
+		} else {
+			$file = $this->getStdin();
 		}
 
-		if ( !$file ) {
-			// No pages file specified
-			return null;
-		}
 		$pages = [];
 		for ( $linenum = 1; !feof( $file ); $linenum++ ) {
 			$line = trim( fgets( $file ) );
 			if ( $line == '' ) {
 				continue;
 			}
-			$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( $line );
+			$title = $this->getServiceContainer()->getTitleFactory()->newFromText( $line );
 			if ( !$title ) {
 				$this->error( "Invalid page title: " . $line );
 				continue;
